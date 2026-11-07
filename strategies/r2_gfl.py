@@ -27,7 +27,7 @@ USE_VOL_CAP = 1  # cap = clip(150 / v30, 30, 100)
 USE_TREND = 1  # one-sided cap when 10 s trend and 1 s flow agree
 USE_IMPROVE = 0  # step inside when spread >= 2
 USE_GATE = 0  # touch queue-ahead / thin-book gate
-BASE_SIZE = 60
+BASE_SIZE = 90  # robust lever on all local tapes (r2_public 59,787 -> 78,588); 120 saturates on r2
 Q_AHEAD_MAX = 600
 MIN_L1 = 150
 TREND_TICKS = 3.0
@@ -44,12 +44,17 @@ DEF_SPREAD = 0  # spread >= this ticks (second stage of a jump is under way)
 DEF_DEPTH = 0  # touch depth bq+aq < this lots (liquidity vacuum)
 DEF_JUMP_TICKS = 3  # a single book update moved the mid >= this ticks ...
 DEF_COOL_US = 3_000_000  # ... then stay defensive this long (clustering)
+DEF_CHOP = 0.0  # Choppiness Index over 2 s of 100 ms mid samples >= this (flickering book); 0 = off
 DEF_CAP = 0
 DEF_SIZE = 20
 # Optional EMA trend inventory target (symmetric, nothing fitted): when EMA3-EMA30 and EMA30-EMA120
 # agree in sign the indifference price aims at +/-TREND_TARGET lots instead of 0. 0 = off.
 TREND_TARGET = 0
 EMA_S = (3.0, 30.0, 120.0)
+# Optional quote ladder: GRID_LEVELS quotes one tick apart per side (1 = single quote, original
+# behaviour). LEVEL_SIZE caps each level (0 = BASE_SIZE / DEF_SIZE per level).
+GRID_LEVELS = 1
+LEVEL_SIZE = 0
 
 Z_B = (-3.949, 0.267, 0.383, -0.652, 0.526)
 V5_MU, V5_SD = 1.644, 2.371
@@ -78,6 +83,9 @@ class Maker(BaseStrategy):
         self.cool_until = -1
         self.def_ticks = 0
         self.emas: list[float] | None = None
+        self.fast_mids: deque[float] = deque(maxlen=21)
+        self.last_fast = -10**12
+        self.chop = 0.0
         self.target = 0
 
     # ---- private feed -------------------------------------------------
@@ -199,6 +207,14 @@ class Maker(BaseStrategy):
         if DEF_JUMP_TICKS and self.last_mid and abs(mid_now - self.last_mid) >= DEF_JUMP_TICKS:
             self.cool_until = t + DEF_COOL_US
         self.last_mid = mid_now
+        if DEF_CHOP and t - self.last_fast >= 100_000:
+            self.last_fast = t
+            fm = self.fast_mids
+            fm.append(mid_now)
+            if len(fm) == fm.maxlen:
+                path = sum(abs(fm[i] - fm[i - 1]) for i in range(1, len(fm)))
+                rng = max(fm) - min(fm)
+                self.chop = 100.0 * math.log10(path / rng) / math.log10(len(fm) - 1) if rng > 0 else 0.0
         if t - self.last_sample >= 1_000_000:
             self._sample(t, (bid + ask) / 2)
 
@@ -225,6 +241,7 @@ class Maker(BaseStrategy):
             (DEF_V30 and self.v30 >= DEF_V30)
             or (DEF_SPREAD and spread >= DEF_SPREAD)
             or (DEF_DEPTH and bq + aq < DEF_DEPTH)
+            or (DEF_CHOP and self.chop >= DEF_CHOP)
             or t < self.cool_until
         )
         if defense:
@@ -257,6 +274,9 @@ class Maker(BaseStrategy):
             (Side.SELL, sell, cap_sell + self.q),
         ):
             allowed = max(0, allowed)
+            if GRID_LEVELS > 1:
+                self._grid_side(side, target, allowed, size, t)
+                continue
             live = False
             for oid, (s, price, left, accepted, canceling, created) in list(self.orders.items()):
                 if s != side:
@@ -279,3 +299,47 @@ class Maker(BaseStrategy):
                 OrderRequest(side=side, price=target, quantity=qty, order_type=OrderType.LIMIT)
             )
             self.orders[oid] = (side, target, qty, False, False, t)
+
+    def _grid_side(self, side: Side, target: int | None, allowed: int, size: int, t: int) -> None:
+        """Ladder of GRID_LEVELS one-tick-apart quotes from `target` away from the touch.
+
+        Every order on the side (pending, live or cancelling) keeps reserving capacity, so
+        inventory + all same-side exposure never exceeds the side cap.
+        """
+        away = -1 if side == Side.BUY else 1
+        prices = [max(1, target + away * k) for k in range(GRID_LEVELS)] if target is not None else []
+        mine = [(oid, info) for oid, info in self.orders.items() if info[0] == side]
+        active = []
+        for oid, (s, price, left, accepted, canceling, created) in mine:
+            if canceling:
+                continue
+            if accepted and price not in prices:
+                self.cancel_order(oid)
+                self.orders[oid] = (s, price, left, True, True, created)
+            else:
+                active.append((oid, price, left, accepted))
+        # trim exposure from the deepest level when the cap shrank
+        cum = 0
+        for oid, price, left, accepted in sorted(active, key=lambda x: away * x[1]):
+            cum += left
+            if cum > allowed and accepted:
+                info = self.orders[oid]
+                self.cancel_order(oid)
+                self.orders[oid] = (info[0], info[1], info[2], True, True, info[5])
+        side_orders = [info for info in self.orders.values() if info[0] == side]
+        occupied = {info[1] for info in side_orders}
+        reserved = sum(info[2] for info in side_orders)
+        slots = len(side_orders)
+        lvl = min(LEVEL_SIZE, size) if LEVEL_SIZE else size
+        for price in prices:
+            if price in occupied:
+                continue
+            qty = min(lvl, allowed - reserved)
+            if slots >= GRID_LEVELS or qty < 1:
+                break
+            oid = self.send_order(
+                OrderRequest(side=side, price=price, quantity=qty, order_type=OrderType.LIMIT)
+            )
+            self.orders[oid] = (side, price, qty, False, False, t)
+            reserved += qty
+            slots += 1

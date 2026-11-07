@@ -56,3 +56,26 @@ forecast validation magnitude.
 
 Decision: USE_JUMP default set to 0 in r2_gfl.py. Next: EMA trend target, vol cap / trend
 throttle ablations, size (tag v2).
+
+## Tags v2-v5 (same harness)
+
+| candidate (r2_gfl, USE_JUMP=0) | r2_public | round1 | sample_v2 | sum 4 | note |
+|---|---|---|---|---|---|
+| size 60 | 59,787 | 194,385 | 131,337 | 385,387 | base |
+| EMA target 30 / 60 | 63,084 / 69,377 | 194,182 / 184,891 | 132,983 / 131,430 | 388,672 / 384,659 | unstable: r1 loses at 60 |
+| no vol cap / no trend throttle | 59,301 / 53,386 | 194,385 / 197,309 | | 384,901 / 381,481 | keep both |
+| size 40 / 90 / 120 | 43,537 / 78,588 / 79,121 | 149,751 / 240,143 / 272,959 | 104,850 / 162,662 / 184,045 | 299,208 / 481,469 / 536,201 | 120: q95 99-100, r2 mdd 3,669 |
+| size 90, ETA 0.03 / 0.08 | 78,002 / 74,448 | 246,007 / 236,216 | | 490,156 / 468,755 | keep 0.05 |
+| grid 3x(60) / 3x32 / 3x20 / 2x30 | 30,358 / 38,183 / 31,201 / 39,179 | 186,222 / 157,373 / 122,376 / 155,909 | | 339,325 / 308,037 / 242,556 / 301,294 | ladder hurts, deep levels hit in jumps |
+| size 90 + CHOP>=40 / >=50 defense | 75,263 / 77,129 | 233,214 / 238,620 | | | CHOP trigger hurts slightly |
+
+TTM squeeze / CHOP on r2_public (own replay, 100 ms grid, quiet v30<3): squeeze ON almost never
+occurs (mid moves in whole ticks); high CHOP = flickering mid -> P(jump next 1 s) 7.6%/8.3% at
+CHOP>=40 vs base 2.4%; quiet OOS AUC v30 0.787, +S+CHOP 0.870, v30+spread+depth 0.934, all 0.944.
+Predictive lift does not translate into PnL as a defense trigger (same as spread/depth).
+
+Decision: r2_gfl defaults BASE_SIZE=90 (USE_JUMP=0, GRID_LEVELS=1, TREND_TARGET=0, DEF_CHOP=0).
+r2_public 78,588; round1 240,143; sample_v2 162,662; mirror-symmetric. sha256 of
+strategies/r2_gfl.py at this checkpoint: eab7084a3edf6046d221d5dc165349e8dc8464edb82e2f54b227fe91c84b7f3f.
+Caveat: validation edge per lot was ~0.02-0.06 for teammate makers vs ~0.16-0.24 locally; size
+scales a thin or negative validation edge as well. Not validated on the server.

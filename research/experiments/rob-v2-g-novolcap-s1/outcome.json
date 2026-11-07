@@ -1,0 +1,9 @@
+{
+  "decision": "human review; not automatically final",
+  "elapsed_seconds": 4.042434599999979,
+  "finished_utc": "2026-11-07T22:37:19.657425+00:00",
+  "result_sha256": "1cfe56292239253c5541a618dad594d486d1c8a766e726db90e95976c7eb7608",
+  "status": "success",
+  "stderr": "",
+  "stdout": "Simulation complete\nfills=54\ntraded_volume=1211\ninventory=7\ncash=-70374.00\nmark_price=10036.00\nbreach_penalty=0.00\npnl=-122.00\npnl_se=2691.12\nabs_inventory_q50=12\nabs_inventory_q68=18\nabs_inventory_q95=32\nabs_inventory_q997=41\nlog_dir=C:\\Users\\Admin\\Qminers_Arena_Zubry\\logs\\rob-v2-g-novolcap-s1\n"
+}
