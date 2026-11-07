@@ -1,0 +1,3 @@
+block 10s: trailing-vol quartiles(+q90) -> next-block maker mo5s per lot: ['+0.041', '+0.060', '+0.096', '+0.106', '+0.036']  corr(prev_rv, next_mo)= 0.017
+block 30s: trailing-vol quartiles(+q90) -> next-block maker mo5s per lot: ['+0.046', '+0.041', '+0.093', '+0.078', '+0.111']  corr(prev_rv, next_mo)= 0.072
+block 60s: trailing-vol quartiles(+q90) -> next-block maker mo5s per lot: ['+0.088', '+0.069', '+0.054', '+0.027', '+0.101']  corr(prev_rv, next_mo)= -0.018
