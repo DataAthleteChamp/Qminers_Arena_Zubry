@@ -1,0 +1,41 @@
+{
+  "backtest": "data\\round0\\round2_public.csv",
+  "command": [
+    "uv",
+    "run",
+    "--locked",
+    "exchange-simulator",
+    "--strategy",
+    "research\\sweep_gfl\\rkap1.py",
+    "--backtest",
+    "data\\round0\\round2_public.csv",
+    "--log-dir",
+    "logs\\r2gfl-rkap1",
+    "--public-depth",
+    "20",
+    "--no-logs"
+  ],
+  "data_sha256": "88ff641e962540c66fa1cc4a3547585d31838d0929340150690cabb4f3cfb9f4",
+  "git_before_run": "8a1c8a96d7035c77c36753402a2f384962707048",
+  "git_dirty_before_run": true,
+  "hypothesis": "Round-to-nearest tilt overlay rkap1 improves on +21490 on round2_public",
+  "id": "r2gfl-rkap1",
+  "limitations": [
+    "Public tape PnL is not private-round PnL or final z-score.",
+    "The caller declares round/data provenance; filenames do not identify the instrument.",
+    "Local preflight is not the server's complete static validator.",
+    "Timeout/thread settings are not an OS sandbox or memory certification."
+  ],
+  "log_dir": "logs\\r2gfl-rkap1",
+  "owner": "claude",
+  "python": "3.13.5",
+  "reject_if": "breach_penalty > 0 or PnL <= 21490",
+  "round": "round2",
+  "schema_version": 1,
+  "simulator_sha256": "897aeb609edff9155cff3f50ef21c1e9ff92378237aefa13b98d786285c24481",
+  "source_kind": "declared-public",
+  "started_utc": "2026-11-07T20:37:03.898201+00:00",
+  "status": "planned",
+  "strategy": "research\\sweep_gfl\\rkap1.py",
+  "strategy_sha256": "59ebd237010c4a07c2c26d54319463a558a7ffc3a1e1ada4e1b04fd051883f7f"
+}

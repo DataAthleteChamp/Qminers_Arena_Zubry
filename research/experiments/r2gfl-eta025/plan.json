@@ -1,0 +1,41 @@
+{
+  "backtest": "data\\round0\\round2_public.csv",
+  "command": [
+    "uv",
+    "run",
+    "--locked",
+    "exchange-simulator",
+    "--strategy",
+    "research\\sweep_gfl\\eta025.py",
+    "--backtest",
+    "data\\round0\\round2_public.csv",
+    "--log-dir",
+    "logs\\r2gfl-eta025",
+    "--public-depth",
+    "20",
+    "--no-logs"
+  ],
+  "data_sha256": "88ff641e962540c66fa1cc4a3547585d31838d0929340150690cabb4f3cfb9f4",
+  "git_before_run": "8a1c8a96d7035c77c36753402a2f384962707048",
+  "git_dirty_before_run": true,
+  "hypothesis": "Research overlay eta025 improves on r2_blueprint final (+21490) on round2_public",
+  "id": "r2gfl-eta025",
+  "limitations": [
+    "Public tape PnL is not private-round PnL or final z-score.",
+    "The caller declares round/data provenance; filenames do not identify the instrument.",
+    "Local preflight is not the server's complete static validator.",
+    "Timeout/thread settings are not an OS sandbox or memory certification."
+  ],
+  "log_dir": "logs\\r2gfl-eta025",
+  "owner": "claude",
+  "python": "3.13.5",
+  "reject_if": "breach_penalty > 0 or PnL <= 21490",
+  "round": "round2",
+  "schema_version": 1,
+  "simulator_sha256": "897aeb609edff9155cff3f50ef21c1e9ff92378237aefa13b98d786285c24481",
+  "source_kind": "declared-public",
+  "started_utc": "2026-11-07T20:33:21.774233+00:00",
+  "status": "planned",
+  "strategy": "research\\sweep_gfl\\eta025.py",
+  "strategy_sha256": "5bbbbe42fe2ad2b613f63eaa3da6c4890ddafd80342277ca26c912f48bdb5d1b"
+}

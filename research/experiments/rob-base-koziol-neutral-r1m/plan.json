@@ -1,0 +1,41 @@
+{
+  "backtest": "data\\derived\\round1_mirror.csv",
+  "command": [
+    "uv",
+    "run",
+    "--locked",
+    "exchange-simulator",
+    "--strategy",
+    "research\\robust\\cands\\koziol_neutral.py",
+    "--backtest",
+    "data\\derived\\round1_mirror.csv",
+    "--log-dir",
+    "logs\\rob-base-koziol-neutral-r1m",
+    "--public-depth",
+    "20",
+    "--no-logs"
+  ],
+  "data_sha256": "b5f332f6fc7aa71c59fa29a168dcf3e8615f95236baef302a80044e5f5646f74",
+  "git_before_run": "8a1c8a96d7035c77c36753402a2f384962707048",
+  "git_dirty_before_run": true,
+  "hypothesis": "Robustness block evaluation of koziol_neutral.py on r1m",
+  "id": "rob-base-koziol-neutral-r1m",
+  "limitations": [
+    "Public tape PnL is not private-round PnL or final z-score.",
+    "The caller declares round/data provenance; filenames do not identify the instrument.",
+    "Local preflight is not the server's complete static validator.",
+    "Timeout/thread settings are not an OS sandbox or memory certification."
+  ],
+  "log_dir": "logs\\rob-base-koziol-neutral-r1m",
+  "owner": "claude",
+  "python": "3.13.5",
+  "reject_if": "breach_penalty > 0 or worst 3000 s block strongly negative",
+  "round": "round1",
+  "schema_version": 1,
+  "simulator_sha256": "897aeb609edff9155cff3f50ef21c1e9ff92378237aefa13b98d786285c24481",
+  "source_kind": "declared-public",
+  "started_utc": "2026-11-07T22:27:11.571991+00:00",
+  "status": "planned",
+  "strategy": "research\\robust\\cands\\koziol_neutral.py",
+  "strategy_sha256": "a52e2293804e0c332d56fb3f314bcb8e2f6f95948c00d3d04bf27ceb95eddfb1"
+}

@@ -1,0 +1,9 @@
+{
+  "decision": "human review; not automatically final",
+  "elapsed_seconds": 236.56424659999902,
+  "finished_utc": "2026-11-07T22:09:44.017396+00:00",
+  "result_sha256": "457cf82830614a65c27aec608f499079de5ac93aabdc2ceb425dab003f735f07",
+  "status": "success",
+  "stderr": "",
+  "stdout": "Simulation complete\nfills=26368\ntraded_volume=553310\ninventory=44\ncash=-292133.00\nmark_price=10029.00\nbreach_penalty=0.00\npnl=149143.00\npnl_se=6660.78\nabs_inventory_q50=52\nabs_inventory_q68=68\nabs_inventory_q95=95\nabs_inventory_q997=100\nlog_dir=C:\\Users\\Admin\\Qminers_Arena_Zubry\\logs\\r1-koziol-ref\n"
+}

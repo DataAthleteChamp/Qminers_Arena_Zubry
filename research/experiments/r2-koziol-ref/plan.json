@@ -1,0 +1,40 @@
+{
+  "backtest": "data\\round0\\round2_public.csv",
+  "command": [
+    "uv",
+    "run",
+    "--locked",
+    "exchange-simulator",
+    "--strategy",
+    "strategies\\r2_koziol_+28k.py",
+    "--backtest",
+    "data\\round0\\round2_public.csv",
+    "--log-dir",
+    "logs\\r2-koziol-ref",
+    "--public-depth",
+    "20"
+  ],
+  "data_sha256": "88ff641e962540c66fa1cc4a3547585d31838d0929340150690cabb4f3cfb9f4",
+  "git_before_run": "8a1c8a96d7035c77c36753402a2f384962707048",
+  "git_dirty_before_run": true,
+  "hypothesis": "Reference run of teammate strategy for PnL decomposition (hot vs calm)",
+  "id": "r2-koziol-ref",
+  "limitations": [
+    "Public tape PnL is not private-round PnL or final z-score.",
+    "The caller declares round/data provenance; filenames do not identify the instrument.",
+    "Local preflight is not the server's complete static validator.",
+    "Timeout/thread settings are not an OS sandbox or memory certification."
+  ],
+  "log_dir": "logs\\r2-koziol-ref",
+  "owner": "claude",
+  "python": "3.13.5",
+  "reject_if": "none - reference",
+  "round": "round2",
+  "schema_version": 1,
+  "simulator_sha256": "897aeb609edff9155cff3f50ef21c1e9ff92378237aefa13b98d786285c24481",
+  "source_kind": "declared-public",
+  "started_utc": "2026-11-07T22:02:02.096418+00:00",
+  "status": "planned",
+  "strategy": "strategies\\r2_koziol_+28k.py",
+  "strategy_sha256": "6d2aa1f2973b8fbd5bae8d7901082392cbe2a971af19dfab55d32a6979fec435"
+}

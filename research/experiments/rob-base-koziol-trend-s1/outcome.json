@@ -1,0 +1,9 @@
+{
+  "decision": "human review; not automatically final",
+  "elapsed_seconds": 8.191930599998159,
+  "finished_utc": "2026-11-07T22:14:58.317484+00:00",
+  "result_sha256": "80e74c39e864bebacb2cd4a32e354e1ce12e1139cba0451c4e33d797adf95bb2",
+  "status": "success",
+  "stderr": "",
+  "stdout": "Simulation complete\nfills=83\ntraded_volume=1214\ninventory=-78\ncash=783272.00\nmark_price=10038.00\nbreach_penalty=0.00\npnl=308.00\npnl_se=7586.73\nabs_inventory_q50=42\nabs_inventory_q68=62\nabs_inventory_q95=89\nabs_inventory_q997=100\nlog_dir=C:\\Users\\Admin\\Qminers_Arena_Zubry\\logs\\rob-base-koziol-trend-s1\n"
+}

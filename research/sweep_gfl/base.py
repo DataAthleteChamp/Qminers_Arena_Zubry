@@ -1,0 +1,237 @@
+"""Round 2 jump-aware maker + research overlays (Fodra tilt, MLOFI drift, age hysteresis).
+
+Standalone: official simulator API only. Mechanisms sit behind flags so each can
+be ablated: jump classifier / vol-scaled cap, trend+flow side throttle,
+spread>=2 inside quoting, touch queue/depth gate.
+"""
+
+from __future__ import annotations
+
+import math
+from collections import deque
+
+from simulator.models import (
+    OrderBookSnapshot,
+    OrderRequest,
+    OrderStatus,
+    OrderType,
+    PrivateOrderEvent,
+    Side,
+    Trade,
+)
+from simulator.strategy import BaseStrategy
+
+HARD_CAP = 100  # penalty-free inventory; never exceed
+USE_JUMP = 1  # logistic jump risk -> smaller cap/size
+USE_VOL_CAP = 1  # cap = clip(150 / v30, 30, 100)
+USE_TREND = 1  # one-sided cap when 10 s trend and 1 s flow agree
+USE_IMPROVE = 0  # step inside when spread >= 2
+USE_GATE = 0  # touch queue-ahead / thin-book gate
+BASE_SIZE = 60
+Q_AHEAD_MAX = 600
+MIN_L1 = 150
+TREND_TICKS = 3.0
+TREND_CAP = 25
+ETA = 0.0  # Fodra-Labadie quadratic inventory penalty; indifference shift = 2*ETA*q ticks
+KAPPA = 0.0  # MLOFI drift, ticks per unit of (EMA MLOFI / L1 depth); 0 = off
+MU_CLIP = 0.75
+MIN_AGE_US = 0  # keep a stale-priced quote at least this long (queue priority)
+
+Z_B = (-3.949, 0.267, 0.383, -0.652, 0.526)
+V5_MU, V5_SD = 1.644, 2.371
+V30_MU, V30_SD = 2.040, 2.026
+D_MU, D_SD = 7.383, 0.972
+S_MU, S_SD = 1.186, 0.550
+MLOFI_W = (0.55, 0.30, 0.15)
+
+
+class Maker(BaseStrategy):
+    def __init__(self) -> None:
+        super().__init__()
+        self.q = 0
+        # oid -> (side, price, remaining, accepted, canceling, created_us)
+        self.orders: dict[str, tuple[Side, int, int, bool, bool, int]] = {}
+        self.flow: deque[tuple[int, int]] = deque()
+        self.mids: deque[tuple[int, float]] = deque(maxlen=70)
+        self.last_sample = -10**12
+        self.v5 = 1.0
+        self.v30 = 1.0
+        self.trend10 = 0.0
+        self.pb: list[tuple[int, int]] = []
+        self.pa: list[tuple[int, int]] = []
+        self.ema = 0.0
+
+    # ---- private feed -------------------------------------------------
+    def on_private_order_update(self, event: PrivateOrderEvent) -> None:
+        info = self.orders.get(event.order_id)
+        if info is None:
+            if event.filled_quantity:
+                raise RuntimeError("Untracked fill")
+            return
+        side, price, _left, _acc, canceling, created = info
+        if event.filled_quantity:
+            self.q += event.filled_quantity * (1 if side == Side.BUY else -1)
+        if event.status in (OrderStatus.FILLED, OrderStatus.CANCELED, OrderStatus.REJECTED):
+            del self.orders[event.order_id]
+        elif event.status in (
+            OrderStatus.ACCEPTED,
+            OrderStatus.PARTIALLY_FILLED,
+            OrderStatus.MODIFIED,
+        ):
+            self.orders[event.order_id] = (side, price, event.remaining_quantity, True, canceling, created)
+
+    # ---- public feed --------------------------------------------------
+    def _sample(self, t: int, mid: float) -> None:
+        self.last_sample = t
+        self.mids.append((t, mid))
+        m = self.mids
+        if len(m) >= 3:
+            d2 = [(m[i][1] - m[i - 1][1]) ** 2 for i in range(1, len(m))]
+            n5 = d2[-5:]
+            n30 = d2[-30:]
+            self.v5 = math.sqrt(sum(n5) / len(n5))
+            self.v30 = math.sqrt(sum(n30) / len(n30))
+        ref = None
+        for ts, pm in reversed(m):
+            if ts <= t - 10_000_000:
+                ref = pm
+                break
+        self.trend10 = mid - ref if ref is not None else 0.0
+
+    @staticmethod
+    def _levels(book: list, depth: int = 3) -> list[tuple[int, int]]:
+        res: list[tuple[int, int]] = []
+        for o in book:
+            if o.owner != "market":
+                continue
+            if res and res[-1][0] == o.price:
+                res[-1] = (o.price, res[-1][1] + o.quantity)
+            else:
+                if len(res) == depth:
+                    break
+                res.append((o.price, o.quantity))
+        return res
+
+    def _mlofi_step(self, cb: list[tuple[int, int]], ca: list[tuple[int, int]]) -> float:
+        out = 0.0
+        if self.pb and self.pa:
+            for m in range(min(len(cb), len(ca), len(self.pb), len(self.pa), 3)):
+                (bp, bv), (pbp, pbv) = cb[m], self.pb[m]
+                (ap, av), (pap, pav) = ca[m], self.pa[m]
+                dw = bv if bp > pbp else (bv - pbv if bp == pbp else -pbv)
+                dv = -pav if ap > pap else (av - pav if ap == pap else av)
+                out += MLOFI_W[m] * (dw - dv)
+        self.pb, self.pa = cb, ca
+        return out
+
+    def jump_prob(self, l1: int, spread: int) -> float:
+        z = (
+            Z_B[0]
+            + Z_B[1] * (self.v5 - V5_MU) / V5_SD
+            + Z_B[2] * (self.v30 - V30_MU) / V30_SD
+            + Z_B[3] * (math.log(1.0 + l1) - D_MU) / D_SD
+            + Z_B[4] * (spread - S_MU) / S_SD
+        )
+        if z > 15.0:
+            return 1.0
+        if z < -15.0:
+            return 0.0
+        return 1.0 / (1.0 + math.exp(-z))
+
+    def on_order_book_change(self, snapshot: OrderBookSnapshot, trades: list[Trade]) -> None:
+        t = snapshot.timestamp_us
+        for trade in trades:
+            if trade.taker_owner == "market" and trade.maker_owner == "market":
+                self.flow.append((t, trade.quantity if trade.book_side == "ask" else -trade.quantity))
+        while self.flow and self.flow[0][0] < t - 1_000_000:
+            self.flow.popleft()
+
+        bid = ask = None
+        bq = aq = 0
+        for o in snapshot.bids:
+            if o.owner != "market":
+                continue
+            if bid is None:
+                bid = o.price
+            if o.price != bid:
+                break
+            bq += o.quantity
+        for o in snapshot.asks:
+            if o.owner != "market":
+                continue
+            if ask is None:
+                ask = o.price
+            if o.price != ask:
+                break
+            aq += o.quantity
+        if bid is None or ask is None:
+            self.update(None, None, 0, 0, 0, t)
+            return
+        spread = ask - bid
+        if t - self.last_sample >= 1_000_000:
+            self._sample(t, (bid + ask) / 2)
+
+        # capacity per side
+        cap = HARD_CAP
+        size = BASE_SIZE
+        if USE_VOL_CAP:
+            cap = int(max(30, min(HARD_CAP, math.floor(150.0 / max(1.0, self.v30)))))
+        if USE_JUMP:
+            p = self.jump_prob(bq + aq, spread)
+            if p >= 0.15:
+                cap, size = min(cap, 35), 20
+            elif p >= 0.03:
+                cap, size = min(cap, 70), 40
+        cap_buy = cap_sell = cap
+        if USE_TREND:
+            flow1 = sum(v for _, v in self.flow)
+            if self.trend10 < -TREND_TICKS and flow1 < 0:
+                cap_buy = min(cap_buy, TREND_CAP)
+            elif self.trend10 > TREND_TICKS and flow1 > 0:
+                cap_sell = min(cap_sell, TREND_CAP)
+
+        # prices: indifference price r = mid + mu - 2*ETA*q, quotes never cross the touch
+        mu = 0.0
+        if KAPPA:
+            self.ema = 0.85 * self.ema + 0.15 * self._mlofi_step(self._levels(snapshot.bids), self._levels(snapshot.asks))
+            mu = max(-MU_CLIP, min(MU_CLIP, KAPPA * self.ema / max(1.0, bq + aq)))
+        r = (bid + ask) / 2 + mu - 2.0 * ETA * self.q
+        buy: int | None = max(1, min(bid, math.floor(r - 0.5 * spread)))
+        sell: int | None = max(ask, math.ceil(r + 0.5 * spread))
+        if USE_IMPROVE and spread >= 3:
+            buy, sell = bid + 1, ask - 1
+        if USE_GATE:
+            if not MIN_L1 <= bq <= Q_AHEAD_MAX:
+                buy = None
+            if not MIN_L1 <= aq <= Q_AHEAD_MAX:
+                sell = None
+        self.update(buy, sell, size, cap_buy, cap_sell, t)
+
+    def update(self, buy: int | None, sell: int | None, size: int, cap_buy: int, cap_sell: int, t: int) -> None:
+        for side, target, allowed in (
+            (Side.BUY, buy, cap_buy - self.q),
+            (Side.SELL, sell, cap_sell + self.q),
+        ):
+            allowed = max(0, allowed)
+            live = False
+            for oid, (s, price, left, accepted, canceling, created) in list(self.orders.items()):
+                if s != side:
+                    continue
+                live = True
+                stale = target is not None and price != target and (
+                    t - created < MIN_AGE_US and abs(price - target) < 2 and left <= allowed
+                )
+                if accepted and not canceling and not stale and (
+                    target is None or price != target or left > allowed
+                ):
+                    self.cancel_order(oid)
+                    self.orders[oid] = (s, price, left, True, True, created)
+            if live or target is None:
+                continue
+            qty = min(size, allowed)
+            if qty < 1:
+                continue
+            oid = self.send_order(
+                OrderRequest(side=side, price=target, quantity=qty, order_type=OrderType.LIMIT)
+            )
+            self.orders[oid] = (side, target, qty, False, False, t)

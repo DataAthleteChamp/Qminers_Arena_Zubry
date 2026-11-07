@@ -1,0 +1,41 @@
+{
+  "backtest": "data\\round1.csv",
+  "command": [
+    "uv",
+    "run",
+    "--locked",
+    "exchange-simulator",
+    "--strategy",
+    "strategies\\s1.py",
+    "--backtest",
+    "data\\round1.csv",
+    "--log-dir",
+    "logs\\r1-s1",
+    "--public-depth",
+    "20",
+    "--no-logs"
+  ],
+  "data_sha256": "362e8208be1eeec32ad190d097774e26448f0d5149575a8e1b1efd1db1735940",
+  "git_before_run": "1493cf3fec3dc55242445784b83bfe28d594f21d",
+  "git_dirty_before_run": true,
+  "hypothesis": "Sending the replacement quote in the same callback as the cancel (no wait for cancel ack) keeps quotes live and raises fills/PnL vs s1 control",
+  "id": "r1-s1",
+  "limitations": [
+    "Public tape PnL is not private-round PnL or final z-score.",
+    "The caller declares round/data provenance; filenames do not identify the instrument.",
+    "Local preflight is not the server's complete static validator.",
+    "Timeout/thread settings are not an OS sandbox or memory certification."
+  ],
+  "log_dir": "logs\\r1-s1",
+  "owner": "claude",
+  "python": "3.13.5",
+  "reject_if": "PnL <= control 27011-ish, breach_penalty > 0, or any REJECTED-driven inventory error",
+  "round": "round1",
+  "schema_version": 1,
+  "simulator_sha256": "897aeb609edff9155cff3f50ef21c1e9ff92378237aefa13b98d786285c24481",
+  "source_kind": "declared-public",
+  "started_utc": "2026-11-07T16:37:11.631324+00:00",
+  "status": "planned",
+  "strategy": "strategies\\s1.py",
+  "strategy_sha256": "25572435ddfabe2d7a529b788950bf078dfbabb55e5e160f4156be37062a30f7"
+}

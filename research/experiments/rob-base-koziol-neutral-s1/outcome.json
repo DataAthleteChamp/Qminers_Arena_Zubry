@@ -1,0 +1,9 @@
+{
+  "decision": "human review; not automatically final",
+  "elapsed_seconds": 8.634198300002026,
+  "finished_utc": "2026-11-07T22:18:59.555092+00:00",
+  "result_sha256": "84adb542f802ae82d4969f9a882f59b929d319f6eebe829fee73da6ddda32a07",
+  "status": "success",
+  "stderr": "",
+  "stdout": "Simulation complete\nfills=91\ntraded_volume=1323\ninventory=-65\ncash=659023.00\nmark_price=10038.00\nbreach_penalty=0.00\npnl=6553.00\npnl_se=9818.58\nabs_inventory_q50=61\nabs_inventory_q68=71\nabs_inventory_q95=97\nabs_inventory_q997=100\nlog_dir=C:\\Users\\Admin\\Qminers_Arena_Zubry\\logs\\rob-base-koziol-neutral-s1\n"
+}

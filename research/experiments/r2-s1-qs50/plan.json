@@ -1,0 +1,41 @@
+{
+  "backtest": "data\\round0\\round2_public.csv",
+  "command": [
+    "uv",
+    "run",
+    "--locked",
+    "exchange-simulator",
+    "--strategy",
+    "research\\sweep_s1\\s1_qs50.py",
+    "--backtest",
+    "data\\round0\\round2_public.csv",
+    "--log-dir",
+    "logs\\r2-s1-qs50",
+    "--public-depth",
+    "20",
+    "--no-logs"
+  ],
+  "data_sha256": "88ff641e962540c66fa1cc4a3547585d31838d0929340150690cabb4f3cfb9f4",
+  "git_before_run": "1493cf3fec3dc55242445784b83bfe28d594f21d",
+  "git_dirty_before_run": true,
+  "hypothesis": "Replace-on-move beats ack-wait control at same quote size on round2_public",
+  "id": "r2-s1-qs50",
+  "limitations": [
+    "Public tape PnL is not private-round PnL or final z-score.",
+    "The caller declares round/data provenance; filenames do not identify the instrument.",
+    "Local preflight is not the server's complete static validator.",
+    "Timeout/thread settings are not an OS sandbox or memory certification."
+  ],
+  "log_dir": "logs\\r2-s1-qs50",
+  "owner": "claude",
+  "python": "3.13.5",
+  "reject_if": "breach_penalty > 0 or PnL below same-size control",
+  "round": "round2",
+  "schema_version": 1,
+  "simulator_sha256": "897aeb609edff9155cff3f50ef21c1e9ff92378237aefa13b98d786285c24481",
+  "source_kind": "declared-public",
+  "started_utc": "2026-11-07T18:25:36.659019+00:00",
+  "status": "planned",
+  "strategy": "research\\sweep_s1\\s1_qs50.py",
+  "strategy_sha256": "fdb96648c276f27a766737e9178d2f1f5bd91b099041f3319c7897d18ed38581"
+}

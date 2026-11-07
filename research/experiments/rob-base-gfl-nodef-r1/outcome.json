@@ -1,0 +1,9 @@
+{
+  "decision": "human review; not automatically final",
+  "elapsed_seconds": 161.2668499000065,
+  "finished_utc": "2026-11-07T22:26:11.828171+00:00",
+  "result_sha256": "9785dbd962eb4c4210a7056a0736be908e9b4035e29cc82556421ca58503daf3",
+  "status": "success",
+  "stderr": "",
+  "stdout": "Simulation complete\nfills=18213\ntraded_volume=919655\ninventory=25\ncash=-67632.00\nmark_price=10029.00\nbreach_penalty=0.00\npnl=183093.00\npnl_se=4021.36\nabs_inventory_q50=25\nabs_inventory_q68=35\nabs_inventory_q95=54\nabs_inventory_q997=72\nlog_dir=C:\\Users\\Admin\\Qminers_Arena_Zubry\\logs\\rob-base-gfl-nodef-r1\n"
+}
