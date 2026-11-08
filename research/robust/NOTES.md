@@ -126,3 +126,27 @@ Official simulator (IOC entry at touch+1, IOC exit after HOLD, cap 100, 100 ms c
 
 Controls: r2_public +451 (size 20), round1 -1,776, sample_v2 -150 (size 50): almost no signals there.
 Defaults SIZE=100, HOLD_US=3 s. Selected on the same tape (two blocks); not server-validated.
+
+## Round 3: passive exit, sizing by sweep strength, maker + taker combination (tags tk2, cb, sh, sh2)
+
+Baseline: `r3_sweep_taker.py` size 100, hold 3 s, IOC exit = 95,120 on round3_public (blocks +45,731 / +49,389).
+
+1. Passive exit (LIMIT at own touch, cancel to IOC after wait): wait 0.5 s 93,704 (dd 4,695), wait 1 s
+   89,827, wait 0.5 s with hold 2 s 93,405. No gain: continuation pays more than the saved spread.
+2. Size by sweep depth: 30 normal / 100 for depth 3-4 = 79,763; 60 / 100 = 90,509; 60 / 100 with depth >= 3
+   = 94,021. No gain over a flat size 100.
+3. Maker (r2_gfl, THIN 500/700) + taker in one BaseStrategy (`build_combo.py`, parts are plain classes):
+   - split caps (sum <= 100): maker 40 + taker 60 = 79,934 (r2 46,954, r1 194,481); maker 30 + taker 70 =
+     90,961; taker alone cap 60 / 70 = 61,732 / 70,562. The maker adds +13-20k but the taker loses more cap.
+   - shared budget (`strategies/r3_combo_shared.py`, total exposure incl. resting maker orders and pending
+     IOC <= 100, maker defense keeps using its own position): see table.
+
+| shared-budget combo | r3_public | r2_public | round1 | pen |
+|---|---|---|---|---|
+| maker THIN 500/700 | **99,908** (+50,211 / +49,761) | 57,089 | 215,556 | 0 |
+| maker no thin guard | 88,396 | **80,714** | **238,269** | 0 |
+| taker alone | 95,120 | ~451 | -1,776 | 0 |
+
+Invalid run, kept for the record: ids `rob-sh-sh-thin-*` / `rob-sh-sh-nothin-*` were produced by a builder
+whose --shared patch had a syntax error, so both parts had cap 100 (sum 200) and breached (penalty 0.5-0.8M).
+They say nothing about the shared budget; the valid runs are tag `sh2`.

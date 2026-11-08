@@ -1,0 +1,14 @@
+{
+  "abs_inventory_q50": 25,
+  "abs_inventory_q68": 51,
+  "abs_inventory_q95": 100,
+  "abs_inventory_q997": 100,
+  "breach_penalty": 0.0,
+  "cash": -758956.0,
+  "fills": 6060,
+  "inventory": 87,
+  "mark_price": 9872.0,
+  "pnl": 99908.0,
+  "pnl_se": 20597.43075434151,
+  "traded_volume": 400671
+}

@@ -37,6 +37,14 @@ HOLD_US = 3_000_000  # 3 s with size 100: 95,120
 ENTRY_SLIP = 1
 EXIT_SLIP = 3
 COOLDOWN_US = 100_000  # minimum time between entries in the same direction
+# Sizing by sweep strength: depth in [STRONG_MIN, STRONG_MAX] uses SIZE_STRONG (0 = same as SIZE).
+SIZE_STRONG = 0
+STRONG_MIN = 3
+STRONG_MAX = 4
+# Exit mode: 0 = IOC crossing the spread; 1 = passive LIMIT at our own touch for PASSIVE_WAIT_US,
+# then cancel and finish with an IOC.
+EXIT_MODE = 0
+PASSIVE_WAIT_US = 500_000
 
 
 class SweepTaker(BaseStrategy):
@@ -44,7 +52,9 @@ class SweepTaker(BaseStrategy):
         super().__init__()
         self.q = 0
         self.pending: dict[str, tuple[Side, int, str]] = {}  # oid -> (side, remaining, kind entry/exit)
-        self.exits: deque[list] = deque()  # [due_us, side_to_close_with, qty]
+        self.exits: deque[list] = deque()  # [due_us, side_to_close_with, qty, forced_ioc]
+        self.deadline: dict[str, int] = {}  # passive exit oid -> cancel-and-cross time
+        self.cancelling: set[str] = set()
         self.prev_bid: int | None = None
         self.prev_ask: int | None = None
         self.last_entry = {1: -10**12, -1: -10**12}
@@ -66,18 +76,21 @@ class SweepTaker(BaseStrategy):
             rem -= f
             if kind == "entry":
                 close = Side.SELL if side == Side.BUY else Side.BUY
-                self.exits.append([event.timestamp_us + HOLD_US, close, f])
+                self.exits.append([event.timestamp_us + HOLD_US, close, f, False])
         if event.status in (OrderStatus.FILLED, OrderStatus.CANCELED, OrderStatus.REJECTED) or rem <= 0:
-            if kind == "exit" and rem > 0:
-                # unfilled part of an exit: retry soon
-                self.exits.appendleft([event.timestamp_us, side, rem])
+            if kind in ("exit", "pexit") and rem > 0:
+                # unfilled part of an exit: finish it with an IOC right away
+                self.exits.appendleft([event.timestamp_us, side, rem, True])
             del self.pending[event.order_id]
+            self.deadline.pop(event.order_id, None)
+            self.cancelling.discard(event.order_id)
         else:
             self.pending[event.order_id] = (side, rem, kind)
 
-    def _send(self, side: Side, price: int, qty: int, kind: str) -> None:
-        oid = self.send_order(OrderRequest(side=side, price=max(1, price), quantity=qty, order_type=OrderType.IOC))
+    def _send(self, side: Side, price: int, qty: int, kind: str, order_type: OrderType = OrderType.IOC) -> str:
+        oid = self.send_order(OrderRequest(side=side, price=max(1, price), quantity=qty, order_type=order_type))
         self.pending[oid] = (side, qty, kind)
+        return oid
 
     def on_order_book_change(self, snapshot: OrderBookSnapshot, trades: list[Trade]) -> None:
         t = snapshot.timestamp_us
@@ -97,6 +110,7 @@ class SweepTaker(BaseStrategy):
                 a[1] = max(a[1], depth)
                 a[2] += tr.quantity
             for d, depth, filled in agg.values():
+                size = SIZE_STRONG if SIZE_STRONG and STRONG_MIN <= depth <= STRONG_MAX else SIZE
                 if not (depth >= DEPTH_THR or (depth >= DEPTH_THR2 and filled >= FILLED_MIN)):
                     continue
                 if SPREAD_MAX and pa - pb > SPREAD_MAX:
@@ -106,20 +120,28 @@ class SweepTaker(BaseStrategy):
                 self.n_signals += 1
                 side = Side.BUY if d > 0 else Side.SELL
                 room = (CAP - self.q - self._pending_qty(Side.BUY)) if d > 0 else (CAP + self.q - self._pending_qty(Side.SELL))
-                qty = min(SIZE, room)
+                qty = min(size, room)
                 if qty >= 1:
                     self._send(side, ask + ENTRY_SLIP if d > 0 else bid - ENTRY_SLIP, qty, "entry")
                     self.last_entry[d] = t
         # --- exits ---
         if bid is not None and ask is not None:
+            if EXIT_MODE:
+                for oid in [o for o, dl in self.deadline.items() if dl <= t and o not in self.cancelling]:
+                    self.cancelling.add(oid)
+                    self.cancel_order(oid)
             while self.exits and self.exits[0][0] <= t:
-                _, side, qty = self.exits.popleft()
+                _, side, qty, forced = self.exits.popleft()
                 # never close more than the open position in that direction
                 avail = self.q if side == Side.SELL else -self.q
                 avail -= self._pending_qty(side)
                 qty = min(qty, max(0, avail))
                 if qty >= 1:
-                    self._send(side, bid - EXIT_SLIP if side == Side.SELL else ask + EXIT_SLIP, qty, "exit")
+                    if EXIT_MODE and not forced:
+                        oid = self._send(side, ask if side == Side.SELL else bid, qty, "pexit", OrderType.LIMIT)
+                        self.deadline[oid] = t + PASSIVE_WAIT_US
+                    else:
+                        self._send(side, bid - EXIT_SLIP if side == Side.SELL else ask + EXIT_SLIP, qty, "exit")
         if bid is not None:
             self.prev_bid = bid
         if ask is not None:
