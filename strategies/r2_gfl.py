@@ -55,6 +55,30 @@ EMA_S = (3.0, 30.0, 120.0)
 # behaviour). LEVEL_SIZE caps each level (0 = BASE_SIZE / DEF_SIZE per level).
 GRID_LEVELS = 1
 LEVEL_SIZE = 0
+# --- Round 3 modules (all off at 0) ---------------------------------------------------------
+# Ladder bot: a market participant inserts 2..7 same-side G orders (~90-180 lots) on adjacent
+# ticks exactly 2000 us apart, first rung >= 2 ticks behind its own touch. Its offset from the
+# touch reveals its fair value: rung 2 behind -> mid +0.8 in 1 s toward that side, 4-5 behind
+# -> -0.6, >5 behind -> -1.0 (round3_public, both halves). Drift = clip(LADDER_K*(LADDER_D0 -
+# dist), +-LADDER_CLIP) in the ladder side's direction, decaying with LADDER_TAU_US.
+LADDER_K = 0.0
+LADDER_D0 = 3.3
+LADDER_CLIP = 1.0
+LADDER_TAU_US = 1_000_000
+LADDER_VMIN, LADDER_VMAX = 60, 250
+# Signed aggressive (market-market) flow over the last 1 s shifts the quote centre:
+# FLOW_K * tanh(flow / FLOW_SCALE) ticks.
+FLOW_K = 0.0
+FLOW_SCALE = 600.0
+# One-sided thin-side guard: withdraw a side while its L1+L2 depth (each order capped at
+# THIN_ORDER_CAP lots, against short-lived walls) is below THIN_ENTER; re-enable above THIN_EXIT.
+THIN_ENTER = 0
+THIN_EXIT = 450
+THIN_ORDER_CAP = 400
+# Anti-fade: after the mid moved >= AF_TICKS within 50 ms, do not quote against that move
+# (no asks after an up-jump, no bids after a down-jump) for AF_US.
+AF_TICKS = 0
+AF_US = 5_000_000
 
 Z_B = (-3.949, 0.267, 0.383, -0.652, 0.526)
 V5_MU, V5_SD = 1.644, 2.371
@@ -87,6 +111,14 @@ class Maker(BaseStrategy):
         self.last_fast = -10**12
         self.chop = 0.0
         self.target = 0
+        # round 3 module state
+        self.seen: set[str] = set()
+        self.lad_last: dict[Side, tuple[int, int, bool] | None] = {Side.BUY: None, Side.SELL: None}
+        self.lad_drift: dict[Side, tuple[float, int]] = {Side.BUY: (0.0, 0), Side.SELL: (0.0, 0)}
+        self.thin_on = {Side.BUY: False, Side.SELL: False}
+        self.mid_hist: deque[tuple[int, float]] = deque()
+        self.af_dir = 0
+        self.af_until = -1
 
     # ---- private feed -------------------------------------------------
     def on_private_order_update(self, event: PrivateOrderEvent) -> None:
@@ -217,6 +249,17 @@ class Maker(BaseStrategy):
                 self.chop = 100.0 * math.log10(path / rng) / math.log10(len(fm) - 1) if rng > 0 else 0.0
         if t - self.last_sample >= 1_000_000:
             self._sample(t, (bid + ask) / 2)
+        if LADDER_K:
+            self._ladders(snapshot, t, bid, ask)
+        if AF_TICKS:
+            mh = self.mid_hist
+            mh.append((t, mid_now))
+            while mh and mh[0][0] < t - 50_000:
+                mh.popleft()
+            move = mid_now - mh[0][1]
+            if abs(move) >= AF_TICKS:
+                self.af_dir = 1 if move > 0 else -1
+                self.af_until = t + AF_US
 
         # capacity per side
         cap = HARD_CAP
@@ -255,6 +298,12 @@ class Maker(BaseStrategy):
         if KAPPA:
             self.ema = 0.85 * self.ema + 0.15 * self._mlofi_step(self._levels(snapshot.bids), self._levels(snapshot.asks))
             mu = max(-MU_CLIP, min(MU_CLIP, KAPPA * self.ema / max(1.0, bq + aq)))
+        if LADDER_K:
+            for d, t0 in self.lad_drift.values():
+                if d:
+                    mu += d * math.exp(-(t - t0) / LADDER_TAU_US)
+        if FLOW_K:
+            mu += FLOW_K * math.tanh(sum(v for _, v in self.flow) / FLOW_SCALE)
         r = (bid + ask) / 2 + mu - 2.0 * ETA * (self.q - self.target)
         e = 0.5 if ROUND_NEAREST else 0.0
         buy: int | None = max(1, min(bid, math.floor(r - 0.5 * spread + e)))
@@ -266,7 +315,52 @@ class Maker(BaseStrategy):
                 buy = None
             if not MIN_L1 <= aq <= Q_AHEAD_MAX:
                 sell = None
+        if THIN_ENTER:
+            for side, book, best in ((Side.BUY, snapshot.bids, bid), (Side.SELL, snapshot.asks, ask)):
+                lim = best - 1 if side == Side.BUY else best + 1
+                depth = 0
+                for o in book:
+                    if o.owner != "market":
+                        continue
+                    if (o.price < lim) if side == Side.BUY else (o.price > lim):
+                        break
+                    depth += min(o.quantity, THIN_ORDER_CAP)
+                on = self.thin_on[side]
+                self.thin_on[side] = depth < THIN_ENTER if not on else depth < THIN_EXIT
+            if self.thin_on[Side.BUY]:
+                buy = None
+            if self.thin_on[Side.SELL]:
+                sell = None
+        if AF_TICKS and t < self.af_until:
+            if self.af_dir > 0:
+                sell = None
+            else:
+                buy = None
         self.update(buy, sell, size, cap_buy, cap_sell, t)
+
+    def _ladders(self, snapshot: OrderBookSnapshot, t: int, bid: int, ask: int) -> None:
+        """Detect ladder-bot rungs among newly visible market orders and update its implied drift."""
+        seen = self.seen
+        now: set[str] = set()
+        for side, book, best in ((Side.BUY, snapshot.bids, bid), (Side.SELL, snapshot.asks, ask)):
+            for o in book:
+                if o.owner != "market":
+                    continue
+                if abs(o.price - best) > 9:
+                    break
+                oid = o.order_id
+                now.add(oid)
+                if oid in seen or not LADDER_VMIN <= o.quantity <= LADDER_VMAX:
+                    continue
+                prev = self.lad_last[side]
+                rung = prev is not None and t - prev[0] == 2000 and abs(o.price - prev[1]) == 1
+                self.lad_last[side] = (t, o.price, rung)
+                if rung and not prev[2]:  # second rung of a new ladder; prev is its first rung
+                    first = prev[1]
+                    dist = (best - first) if side == Side.BUY else (first - best)
+                    d = max(-LADDER_CLIP, min(LADDER_CLIP, LADDER_K * (LADDER_D0 - dist)))
+                    self.lad_drift[side] = ((d if side == Side.BUY else -d), t)
+        self.seen = now
 
     def update(self, buy: int | None, sell: int | None, size: int, cap_buy: int, cap_sell: int, t: int) -> None:
         for side, target, allowed in (

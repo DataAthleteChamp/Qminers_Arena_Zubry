@@ -1,0 +1,9 @@
+{
+  "decision": "human review; not automatically final",
+  "elapsed_seconds": 105.00371560000349,
+  "finished_utc": "2026-11-08T01:11:06.748024+00:00",
+  "result_sha256": "1a8e1f43f86f41ac60c576b5f17e4e6cffe31c229731d0a120c38d766b30686c",
+  "status": "success",
+  "stderr": "",
+  "stdout": "Simulation complete\nfills=4889\ntraded_volume=347735\ninventory=45\ncash=-439620.00\nmark_price=9872.00\nbreach_penalty=0.00\npnl=4620.00\npnl_se=10384.47\nabs_inventory_q50=14\nabs_inventory_q68=31\nabs_inventory_q95=75\nabs_inventory_q997=98\nlog_dir=C:\\Users\\Admin\\Qminers_Arena_Zubry\\logs\\rob-r3b-r3-thin-af-r3pub\n"
+}

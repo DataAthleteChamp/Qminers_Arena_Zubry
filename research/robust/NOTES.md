@@ -79,3 +79,29 @@ r2_public 78,588; round1 240,143; sample_v2 162,662; mirror-symmetric. sha256 of
 strategies/r2_gfl.py at this checkpoint: eab7084a3edf6046d221d5dc165349e8dc8464edb82e2f54b227fe91c84b7f3f.
 Caveat: validation edge per lot was ~0.02-0.06 for teammate makers vs ~0.16-0.24 locally; size
 scales a thin or negative validation edge as well. Not validated on the server.
+
+## Round 3 modules (tags r3a, r3b; `round3_public`, size 90, defense on unless noted)
+
+Live-observability check: unfilled F orders and ghost cancels both give an unchanged snapshot
+with no trades, so the EDA "unfilled F" signal is not visible to a strategy. Ladder-bot rungs
+are visible (new ids, exact 2000 us spacing). Event-level replay: ladders always start >= 2 ticks
+behind the touch; offset predicts 1 s mid move toward the ladder side (+0.83 at 2, +0.28 at 3,
+-0.60 at 4-5, -1.01 at >5 ticks; 36,019 ladders, both halves) but crossing both ways loses
+(-0.6 to -2.5 per lot). Our own r3 fills: markout +0.15 (0.2 s), -0.10 (1 s), -0.19 (5 s), then flat
+-0.15..-0.17 up to 600 s: holding longer does not recover. Late jump fade: noise.
+
+| variant | r3_public | r2_public | round1 |
+|---|---|---|---|
+| base (r2_gfl defaults) | -4,897 | 78,588 | 240,143 |
+| no defense | -104,034 | | |
+| + ladder skew K=0.5 | -7,569 | | |
+| + flow skew K=0.5 | -12,523 | | |
+| + thin-side guard 300/450 | +2,573 | 51,610 | 232,275 |
+| + thin 150/250 / 500/700 | -4,323 / +4,234 (both blocks +) | | |
+| + anti-fade 5 ticks/50 ms, 5 s | -4,288 | | |
+| thin 300 + anti-fade | +4,620 | 58,249 | 232,275 |
+| all four | +2,360 | | |
+| all four, no defense | -72,753 | | |
+
+Thin-side guard helps r3 (+7-9k, about 1 one-arm SE) but costs r2_public 20-27k and round1 ~8k.
+Ladder/flow quote skews hurt despite their predictive content. Modules stay off by default.
