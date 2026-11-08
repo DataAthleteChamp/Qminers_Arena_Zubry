@@ -1,0 +1,41 @@
+{
+  "backtest": "data\\round0\\sample_v2.csv",
+  "command": [
+    "uv",
+    "run",
+    "--locked",
+    "exchange-simulator",
+    "--strategy",
+    "research\\robust\\cands\\tk5_gate16.py",
+    "--backtest",
+    "data\\round0\\sample_v2.csv",
+    "--log-dir",
+    "logs\\rob-tk5-tk5-gate16-s2",
+    "--public-depth",
+    "20",
+    "--no-logs"
+  ],
+  "data_sha256": "dd4e00e281abe50c9a19e16c147ccbc0b5b69835fee567f00136402ef1e01d08",
+  "git_before_run": "3d5a113b3601f25392dc86bf4655a4d4a6aef436",
+  "git_dirty_before_run": true,
+  "hypothesis": "Robustness block evaluation of tk5_gate16.py on s2",
+  "id": "rob-tk5-tk5-gate16-s2",
+  "limitations": [
+    "Public tape PnL is not private-round PnL or final z-score.",
+    "The caller declares round/data provenance; filenames do not identify the instrument.",
+    "Local preflight is not the server's complete static validator.",
+    "Timeout/thread settings are not an OS sandbox or memory certification."
+  ],
+  "log_dir": "logs\\rob-tk5-tk5-gate16-s2",
+  "owner": "claude",
+  "python": "3.13.5",
+  "reject_if": "breach_penalty > 0 or worst 3000 s block strongly negative",
+  "round": "round0",
+  "schema_version": 1,
+  "simulator_sha256": "897aeb609edff9155cff3f50ef21c1e9ff92378237aefa13b98d786285c24481",
+  "source_kind": "declared-public",
+  "started_utc": "2026-11-08T02:15:28.267922+00:00",
+  "status": "planned",
+  "strategy": "research\\robust\\cands\\tk5_gate16.py",
+  "strategy_sha256": "55ddf7858ad2392e865d2b48af3ded8b55a9ae679c72a63c68c1c8b8a3b7451a"
+}

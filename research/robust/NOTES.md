@@ -150,3 +150,36 @@ Baseline: `r3_sweep_taker.py` size 100, hold 3 s, IOC exit = 95,120 on round3_pu
 Invalid run, kept for the record: ids `rob-sh-sh-thin-*` / `rob-sh-sh-nothin-*` were produced by a builder
 whose --shared patch had a syntax error, so both parts had cap 100 (sum 200) and breached (penalty 0.5-0.8M).
 They say nothing about the shared budget; the valid runs are tag `sh2`.
+
+## Check of "round3_skoki.md" and improvements to the sweep taker (tags tk3, tk4, tk5, sh3)
+
+Doc numbers reproduce on an exact replay: jump (both touches >= 4 ticks in 50 ms) 240 episodes (doc 237), same-direction F in
+the window 92% (94%), follow net/lot +1.99 at 1 s, +2.56 at 2 s (doc +1.73 / +2.26), halves +2.57/+2.54; spread > 1 at entry -2.57
+vs +4.20 for spread 1. aggressiveness >= 5 -> +2.57 at 2 s (doc +2.3..3.4), 4 -> +1.39, 3 -> +0.58. What does not carry over: the
+strategy uses the limit price of other traders' F orders (not in the feed), its best variants hold 90-120 lots (> 100 penalty-free,
+penalties not modelled) and its replay is not the official simulator.
+Our observable sweep rule already covers 85% of the jump episodes (net 2 s +3.31 covered, -1.54 uncovered).
+Filter on spread after the sweep: useless (98% of sweeps leave spread >= 3; spread 2 at activation is -1.85 but not knowable).
+
+New observable trigger: a single F executing >= FILLED_BIG lots at any depth (depth 0-1 with >= 1200 lots: +0.95 / +1.48 per lot
+at 2 s, halves consistent) and depth-2 sweeps only from FILLED_MIN = 600 lots (300-600: -0.35).
+round3_public, size 100, hold 3 s: base 95,120 -> FILLED_MIN 600: 110,543 -> + FILLED_BIG 1200: 124,205 / 800: 135,451 /
+600: 149,748 / 1000: 133,229 (800 with MIN 500 / 800: 135,090 / 124,945). Entry slip 0 / 2: 94,192 / 94,330; hold 4 s: 82,653.
+But without a gate the volume trigger loses on calm tapes: round1 -111k, sample_v2 -82k, round2_public +12k.
+Gate (GATE_MIN, GATE_N = 40): use the volume-only trigger only while the mean 1 s mid continuation of the last 40 such candidate
+sweeps is >= GATE_MIN. Rolling-40 median of that continuation: r3 +1.71, r2 +1.18, r1 +0.66, s2 -0.29.
+
+| taker (size 100, hold 3 s, FILLED_BIG 800, MIN 600) | r3_public | r2_public | round1 | sample_v2 |
+|---|---|---|---|---|
+| gate 1.3 (default) | **141,892** (+57,309 / +84,675) | 17,319 | -2,256 | -300 |
+| gate 1.0 / 1.6 | 137,121 / 137,557 | 9,174 / 9,752 | -5,002 / -2,256 | -300 |
+| FILLED_BIG 600, gate 1.3 | 153,194 | 23,931 | -2,256 | -300 |
+
+Shared-budget combo with the updated taker (`strategies/r3_combo_shared.py`, built by `build_combo.py --shared`):
+
+| maker | r3_public | r2_public | round1 | sample_v2 | blocks > 0 |
+|---|---|---|---|---|---|
+| THIN 500/700 | **148,609** | 61,007 | 216,355 | 162,929 | 10/10 |
+| no thin guard | 141,769 | **90,890** | **238,640** | 161,768 | 10/10 |
+
+All penalties 0. Parameters chosen on round3_public (2 blocks); thresholds sit on a plateau but are not out-of-sample.

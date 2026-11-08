@@ -469,12 +469,20 @@ CAP = 100
 SIZE = 100  # r3_public: 20 -> 31,126; 50 -> 71,733; 100 -> 84,208 (hold 2 s)
 DEPTH_THR = 3  # sweep depth (ticks past previous opposite best) that triggers alone
 DEPTH_THR2 = 2  # ... or this depth together with FILLED_MIN executed lots
-FILLED_MIN = 300
+FILLED_MIN = 600
+FILLED_BIG = 800  # also trigger on a single F that executes >= this many lots at any depth (0 = off)
 SPREAD_MAX = 0  # require previous spread <= this (0 = no condition)
 HOLD_US = 3_000_000  # 3 s with size 100: 95,120
 ENTRY_SLIP = 1
 EXIT_SLIP = 3
 COOLDOWN_US = 100_000  # minimum time between entries in the same direction
+# Self-calibrating gate for the FILLED_BIG trigger (the volume-only trigger has no edge on calm
+# tapes: round1 -111k, sample_v2 -82k): it is used only while the mean mid continuation (ticks,
+# 1 s after the sweep, in the sweep direction) of the last GATE_N such candidate sweeps is >=
+# GATE_MIN. Candidates are observed whether or not we enter. GATE_MIN = 0 disables the gate.
+GATE_MIN = 1.3
+GATE_N = 40
+GATE_HORIZON_US = 1_000_000
 # Sizing by sweep strength: depth in [STRONG_MIN, STRONG_MAX] uses SIZE_STRONG (0 = same as SIZE).
 SIZE_STRONG = 0
 STRONG_MIN = 3
@@ -497,6 +505,8 @@ class _TakerPart(_Part):
         self.prev_ask: int | None = None
         self.last_entry = {1: -10**12, -1: -10**12}
         self.n_signals = 0
+        self.cand: deque[tuple[int, int, float]] = deque()  # (due_us, dir, mid at sweep)
+        self.cont: deque[float] = deque(maxlen=GATE_N)
 
     def maker_resting(self, side: Side) -> int:
         return sum(i[2] for i in self.maker.orders.values() if i[0] == side)
@@ -538,6 +548,11 @@ class _TakerPart(_Part):
         bid = next((o.price for o in snapshot.bids if o.owner == "market"), None)
         ask = next((o.price for o in snapshot.asks if o.owner == "market"), None)
         pb, pa = self.prev_bid, self.prev_ask
+        if GATE_MIN and bid is not None and ask is not None:
+            mid_now = (bid + ask) / 2
+            while self.cand and self.cand[0][0] <= t:
+                _, cd, m0 = self.cand.popleft()
+                self.cont.append(cd * (mid_now - m0))
         # --- signal from market-vs-market trades of this event ---
         if trades and pb is not None and pa is not None:
             agg: dict[str, list[int]] = {}
@@ -552,7 +567,13 @@ class _TakerPart(_Part):
                 a[2] += tr.quantity
             for d, depth, filled in agg.values():
                 size = SIZE_STRONG if SIZE_STRONG and STRONG_MIN <= depth <= STRONG_MAX else SIZE
-                if not (depth >= DEPTH_THR or (depth >= DEPTH_THR2 and filled >= FILLED_MIN)):
+                by_depth = depth >= DEPTH_THR or (depth >= DEPTH_THR2 and filled >= FILLED_MIN)
+                by_big = bool(FILLED_BIG) and filled >= FILLED_BIG and not by_depth
+                if by_big and GATE_MIN and bid is not None and ask is not None:
+                    self.cand.append((t + GATE_HORIZON_US, d, (bid + ask) / 2))
+                    if len(self.cont) < GATE_N or sum(self.cont) / len(self.cont) < GATE_MIN:
+                        continue
+                if not (by_depth or by_big):
                     continue
                 if SPREAD_MAX and pa - pb > SPREAD_MAX:
                     continue
