@@ -1,0 +1,9 @@
+empty-side episodes: 158, per 100s 2.63, dur ms q50/q90/max 12/50/225
+abs mid change across empty episode q50/q90/q99/max: [ 1.5  8.  51.1] 63.0
+signed (ask empty -> +): mean 3.74
+RV share of 5ms steps adjacent to empty side: 0.099  time share: 0.00072
+|dmid|>=5 steps: 119  share adjacent to empty side: 0.227
+F limit ticks through opposite best (clipped): {-5: 0.0005, -4: 0.0003, -3: 0.0015, -2: 0.0052, -1: 0.03, 0: 0.2943, 1: 0.3717, 2: 0.1054, 3: 0.0599, 4: 0.0402, 5: 0.027, 6: 0.0173, 7: 0.0102, 8: 0.0077, 9: 0.0054, 10: 0.0044, 11: 0.0031, 12: 0.0023, 13: 0.0023, 14: 0.0019, 15: 0.0014, 16: 0.0013, 17: 0.0011, 18: 0.0009, 19: 0.0004, 20: 0.0005, 21: 0.0005, 22: 0.0004, 23: 0.0003, 24: 0.0003, 25: 0.0002, 26: 0.0002, 27: 0.0003, 28: 0.0001, 29: 0.0001, 30: 0.0013}
+F fill ratio traded/vol: mean 0.935  frac full 0.913
+F that leave opposite side empty at next grid: 152 vol of those: q50 374.5
+P(F vol > opp L1+L2): 0.0589

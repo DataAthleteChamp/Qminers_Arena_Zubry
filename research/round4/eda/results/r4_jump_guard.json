@@ -1,0 +1,88 @@
+{
+ "n_episodes": 241,
+ "thin_side_guard_table": [
+  {
+   "thin_L1L2_lt": 50,
+   "time_share": 0.017,
+   "precision": 0.0152,
+   "lift": 7.6,
+   "recall_grid": 0.1286,
+   "dir_accuracy_when_hit": 0.7355
+  },
+  {
+   "thin_L1L2_lt": 100,
+   "time_share": 0.044,
+   "precision": 0.0115,
+   "lift": 5.7,
+   "recall_grid": 0.2519,
+   "dir_accuracy_when_hit": 0.7051
+  },
+  {
+   "thin_L1L2_lt": 150,
+   "time_share": 0.0782,
+   "precision": 0.0108,
+   "lift": 5.4,
+   "recall_grid": 0.4191,
+   "dir_accuracy_when_hit": 0.7347
+  },
+  {
+   "thin_L1L2_lt": 200,
+   "time_share": 0.1146,
+   "precision": 0.0103,
+   "lift": 5.1,
+   "recall_grid": 0.5884,
+   "dir_accuracy_when_hit": 0.7743
+  },
+  {
+   "thin_L1L2_lt": 300,
+   "time_share": 0.1724,
+   "precision": 0.0092,
+   "lift": 4.6,
+   "recall_grid": 0.7859,
+   "dir_accuracy_when_hit": 0.7798
+  },
+  {
+   "thin_L1L2_lt": 500,
+   "time_share": 0.2494,
+   "precision": 0.0075,
+   "lift": 3.7,
+   "recall_grid": 0.929,
+   "dir_accuracy_when_hit": 0.7642
+  },
+  {
+   "thin_L1L2_lt": 800,
+   "time_share": 0.3556,
+   "precision": 0.0055,
+   "lift": 2.7,
+   "recall_grid": 0.9768,
+   "dir_accuracy_when_hit": 0.7523
+  }
+ ],
+ "base_rate": 0.00201,
+ "escape": {
+  "guard_thin<150": {
+   "share_of_hitting_F_volume_after_cancel_lands": 0.657,
+   "signal_lead_ms_before_trigger_q10_50_90": [
+    0.0,
+    157.4,
+    297.7
+   ]
+  },
+  "guard_thin<300": {
+   "share_of_hitting_F_volume_after_cancel_lands": 0.8775,
+   "signal_lead_ms_before_trigger_q10_50_90": [
+    37.3,
+    295.2,
+    298.8
+   ]
+  },
+  "first_2tick_move": {
+   "share_of_hitting_F_volume_after_cancel_lands": 0.1319,
+   "signal_lead_ms_before_trigger_q10_50_90": [
+    0.0,
+    10.6,
+    34.2
+   ]
+  }
+ }
+}
