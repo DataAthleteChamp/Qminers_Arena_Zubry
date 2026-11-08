@@ -183,3 +183,21 @@ Shared-budget combo with the updated taker (`strategies/r3_combo_shared.py`, bui
 | no thin guard | 141,769 | **90,890** | **238,640** | 161,768 | 10/10 |
 
 All penalties 0. Parameters chosen on round3_public (2 blocks); thresholds sit on a plateau but are not out-of-sample.
+
+## Literature survey "anatomia_skokow_cenowych.md": what is testable and what it gave
+
+Mapping to what we already run: Avellaneda-Stoikov / Gueant inventory skew -> `ETA` tilt in r2_gfl; Cartea-Wang alpha
+regimes (skew with flow; speculative market orders above a critical alpha) -> sweep taker (IOC on observable sweep
+strength); Menkveld (<5 s positions earn, >5 s lose) -> 3 s hold, our maker fills have flat markout after 5 s;
+Farmer gaps / Lehalle-Mounjid queue-reactive / Zheng LASSO jump prediction -> thin-side guard; Brogaard EPM
+withdrawal -> v30 defense; VPIN -> measured no predictive power; Hawkes clustering -> cool-down after a jump.
+Not applicable: latency sniping (5 ms fixed), spoofing (illegal / not our book), co-jumps (single asset), AMM LVR.
+
+New tests (exact replay, cross the spread both ways, `research/robust/eda_tools/research_ideas.py`):
+- A. Back-running / metaorder detection: signed count or signed lots of same-direction F in the last 3 s, among F that
+  are not already sweep/volume signals. Every bucket is negative on every tape (round3_public -0.2..-1.5 per lot at
+  2-5 s; baseline cost of an arbitrary follow trade is -0.7 (r3), -0.9 (r2/r1), -1.7 (s2)). Rejected.
+- B/C. Drift-burst statistic T = sqrt(5) * mean(5 s returns) / rms(25 s returns), first crossing |T| >= 3: only 31 / 19 /
+  7 / 10 events (r3 / r2 / r1 / s2); fade +6.0 +/- 3.3 at 10 s on r3 but follow +2.6 on r2 and noise on r1/s2: sign flips
+  between tapes, no usable edge. Rejected.
+No change to strategies; r3_combo_shared / r3_sweep_taker remain the candidates.
