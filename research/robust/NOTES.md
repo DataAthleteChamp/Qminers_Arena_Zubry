@@ -283,3 +283,14 @@ does not hold enough volume to fill much beyond the normal size.
 Default D_MIN 9 (one tick of margin from the cliff): round4 348,306 (+211,212 / +137,094), round3 86,157, round2 -10,577;
 D_MIN 8 on other tapes: round3 164,913, round2 -22,565; round1 / sample_v2: no signals (0).
 Ideas 2-4 (passive intercept, age-based depth at risk, TWAP-160 exits) not implemented.
+
+## TWAP-160 agent (round4 only) and `strategies/r4_twap_rider.py` (tags tw, tw2; `eda_tools/twap160.py`)
+
+round4_public: 1,556 market F orders of exactly 160 lots; 92.9% of inter-arrivals are 500.000 ms to the microsecond; 96.6% keep the
+direction; 98 programs, 40 with >= 5 orders (max 58). Limit at the touch (595) or touch + 1 (663); spread 1 before 83%.
+Mid move in its direction +0.84 (1 s), +2.41 (5 s); program drift from 5 ms after the first to 1 s after the last order +13.2 (median +11.5).
+Passive counterparty markout +0.41 (10 ms), +0.32 (100 ms), -0.17 (1 s), -1.75 (5 s): standing in front of it only pays for < 0.5 s
+and the queue ahead at spread 1 is ~950 lots (it takes 160), so queue-front making was not built. round3_public: 76 unrelated 160-lot F.
+Rider (program = prints 500 ms +- 1 ms apart same direction; enter from the 2nd print, exit when the clock skips): round4 55,474
+(+22,936 / +32,538); start at 3rd / 4th print 46,327 / 41,345; extra 1 s hold 45,631; round3 / round2: no programs (0).
+Overlap with the U7 follower (TWAP prints are same-sign runs, i.e. A events) not measured.
