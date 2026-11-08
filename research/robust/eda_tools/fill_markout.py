@@ -51,11 +51,16 @@ for k, g in u.groupby("kind"):
     idx = g.index
     ii = np.where(np.isin(u.index, idx))[0]
     w = q[ii]
-    row = {"type": k, "fills": len(ii), "lots": int(w.sum()), "spread_cost_per_lot": float(np.average(sgn[ii] * (price[ii] - m0[ii]), weights=w))}
+    sc = sgn[ii] * (price[ii] - m0[ii])
+    oks = ~np.isnan(sc)
+    row = {"type": k, "fills": len(ii), "lots": int(w.sum()), "spread_cost_per_lot": float(np.average(sc[oks], weights=w[oks]))}
     for h in (0.05, 0.25, 1, 2, 5):
         mo = sgn[ii] * (MID[at(t[ii] + int(h * 1e6))] - price[ii])
-        row[f"mo{h}s"] = float(np.average(mo, weights=w))
-    row["mo2s_total"] = float(np.sum(sgn[ii] * (MID[at(t[ii] + 2_000_000)] - price[ii]) * w))
+        ok = ~np.isnan(mo)  # mid is NaN while one side of the market book is empty
+        row[f"mo{h}s"] = float(np.average(mo[ok], weights=w[ok])) if ok.any() else float("nan")
+    mo2 = sgn[ii] * (MID[at(t[ii] + 2_000_000)] - price[ii])
+    ok2 = ~np.isnan(mo2)
+    row["mo2s_total"] = float(np.sum(mo2[ok2] * w[ok2]))
     rows.append(row)
 df = pd.DataFrame(rows).set_index("type")
 pd.set_option("display.width", 220)

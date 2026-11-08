@@ -1,0 +1,41 @@
+{
+  "backtest": "data\\round0\\round2_public.csv",
+  "command": [
+    "uv",
+    "run",
+    "--locked",
+    "exchange-simulator",
+    "--strategy",
+    "research\\robust\\cands\\u7_r4.py",
+    "--backtest",
+    "data\\round0\\round2_public.csv",
+    "--log-dir",
+    "logs\\rob-r4a-u7-r4-r2pub",
+    "--public-depth",
+    "20",
+    "--no-logs"
+  ],
+  "data_sha256": "88ff641e962540c66fa1cc4a3547585d31838d0929340150690cabb4f3cfb9f4",
+  "git_before_run": "69755a7429f5866f8724e3a0615552043622673f",
+  "git_dirty_before_run": true,
+  "hypothesis": "Robustness block evaluation of u7_r4.py on r2pub",
+  "id": "rob-r4a-u7-r4-r2pub",
+  "limitations": [
+    "Public tape PnL is not private-round PnL or final z-score.",
+    "The caller declares round/data provenance; filenames do not identify the instrument.",
+    "Local preflight is not the server's complete static validator.",
+    "Timeout/thread settings are not an OS sandbox or memory certification."
+  ],
+  "log_dir": "logs\\rob-r4a-u7-r4-r2pub",
+  "owner": "claude",
+  "python": "3.13.5",
+  "reject_if": "breach_penalty > 0 or worst 3000 s block strongly negative",
+  "round": "round2",
+  "schema_version": 1,
+  "simulator_sha256": "897aeb609edff9155cff3f50ef21c1e9ff92378237aefa13b98d786285c24481",
+  "source_kind": "declared-public",
+  "started_utc": "2026-11-08T08:14:59.183035+00:00",
+  "status": "planned",
+  "strategy": "research\\robust\\cands\\u7_r4.py",
+  "strategy_sha256": "d2a0fc9c3b81fc2dbeff8e7a60b8bff1423ddeb771f1a7f455a8e938e423f897"
+}

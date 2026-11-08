@@ -19,6 +19,7 @@ import pandas as pd
 TAPES = {
     "r2pub": ("data/round0/round2_public.csv", "round2"),
     "r3pub": ("data/round0/round3_public.csv", "round3"),
+    "r4pub": ("data/round0/round4_public.csv", "round4"),
     "r1": ("data/round1.csv", "round1"),
     "s2": ("data/round0/sample_v2.csv", "round0"),
     "s1": ("data/round0/sample.csv", "round0"),

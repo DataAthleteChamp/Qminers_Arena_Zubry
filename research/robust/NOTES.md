@@ -251,3 +251,17 @@ taker-flip 251,540 lots (62%), spread cost 0.87, markout 0.25 s +0.12, 2 s +1.16
 2 s +0.48 (37k); taker-out 75,911 lots, 2 s +0.83 (63k); passive join exits only 23 fills / 1,385 lots (2 s +0.52).
 So the edge is in the reversals; the 1 s passive join almost never fills. TOUCH_WAIT_S 0.2 / 0.0: 418,428 / 418,640 (no change).
 Not done: cancel-flow features, new alpha targets, dynamic holding.
+
+## r4_kuba_+1300k.py = U7 (identical to r3_kuba_+538k.py); round4_public (tags r4a, r4b)
+
+`strategies/r4_kuba_+1300k.py` is byte-identical to `strategies/r3_kuba_+538k.py` (U7: pooled no-intercept alpha refit on
+full R3 + R2 public, TRIG1 deep-FV flow trigger, FLOW_TRIG 600; no BURST). Only the score in the name differs.
+Official simulator, size 100: round4_public **821,692** (+414,831 / +407,930, dd 13,119), round3_public 413,588, round2_public 167,166
+(both docstring values reproduced), round1 -112,028, sample_v2 -183,038. Penalty 0 everywhere. The alpha model was fitted on R3 + R2
+only, so round4_public is out of sample for it. research/round4/EDA_ROUND4.md: r4 trends on a 1-10 s scale (VR(50) = 2.78),
+following a jump +4.7 (1 s) / +13 (5 s) per lot, generic momentum taker +13.2 per trade, 10/10 windows.
+Fill markouts per lot (round4 vs round3): taker-flip 238,785 lots, 2 s +1.58 (r3 +1.16), 5 s +1.93; taker-in 69,320 lots, 2 s +1.60 (+0.48),
+5 s +2.48; taker-out 69,298 lots, 2 s +1.99 (+0.83), 5 s +2.91. Passive exits: 25 fills (irrelevant).
+Variants on round4_public: no alpha model (d1) 731,300; U6 (no TRIG1/FLOW_TRIG) 749,685; R3-only alpha (lin) 717,314;
+hold 3 s 811,000; hold 8 s 831,114 (hold 5 s 821,692). Alpha model + triggers add ~70-100k on top of the follower;
+the hold optimum is flat (3-8 s within 3%).
