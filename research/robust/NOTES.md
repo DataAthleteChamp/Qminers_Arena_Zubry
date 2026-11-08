@@ -232,3 +232,12 @@ GATE_ON <= 0 reproduces Kuba exactly (330,208).
 All penalties 0; 10/10 blocks of 3000 s positive for every row except the ungated and 0.8/0.5 variants' calm tapes.
 Caveats: alpha model fitted on r3_public (first 2400 s in-sample); gate thresholds chosen on these four tapes; the gate needs ~40 trigger
 events to start (the follower is off, the maker works, until then).
+
+## U7 burst suggestions (tag u8; round3_public only, 10-minute budget)
+
+`strategies/r3_combo_u8.py` = r3_combo_u7_burst.py + flags T1_FULL_SCAN and ALPHA_EXIT (defaults off, parity 419,806).
+Base 419,806 (blocks +204,286 / +215,520). TRIG1 full scan instead of the first-view shortcut: 419,806 (identical, the
+shortcut skips nothing that matters). Alpha-based early exit under p1: EXIT_MARGIN -1.0 383,334; -0.5 331,648 (worse).
+BURST gated: thr 2 / 100 ms 419,129; thr 1.5 / 100 ms 420,029; thr 2 / 200 ms 409,755; ungated thr 2.5 / 200 ms 398,815.
+No suggestion beats the base; the burst mechanism changes the result by < 0.3%. Not done: cancel-flow features and markout
+diagnostics (need a refit of the alpha model / new instrumentation), other tapes, dynamic holding, trailing exit.
