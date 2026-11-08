@@ -105,3 +105,24 @@ behind the touch; offset predicts 1 s mid move toward the ladder side (+0.83 at 
 
 Thin-side guard helps r3 (+7-9k, about 1 one-arm SE) but costs r2_public 20-27k and round1 ~8k.
 Ladder/flow quote skews hurt despite their predictive content. Modules stay off by default.
+
+## Round 3 sweep-follow taker (`strategies/r3_sweep_taker.py`, tag tk)
+
+The document "round3_strategie claude.md" uses the limit price of other traders' F orders, which
+the strategy cannot see (only their trades). Event-level replay on round3_public: its signal
+(limit aggressiveness >= 3) reproduces (+1.03 ticks/lot at 1 s, crossing both ways), but 86% of those
+F look like plain touch fills in the trades. Observable sweep depth (deepest trade vs previous
+opposite best): depth 0-1 -> -0.74; depth >= 2 with >= 300 lots -> +1.55 (1 s) / +1.90 (2 s), halves
++1.61/+1.50, n=771; depth >= 3 -> +1.89 / +2.73, halves +2.14/+1.68, n=412.
+
+Official simulator (IOC entry at touch+1, IOC exit after HOLD, cap 100, 100 ms cooldown):
+
+| variant | r3_public | blocks | max dd |
+|---|---|---|---|
+| size 20, hold 2 s | 31,126 | +13,395 / +17,731 | 1,412 |
+| size 50, hold 2 s / 3 s | 71,733 / 76,671 | all positive | 2,822 / 3,406 |
+| size 100, hold 2 s / 3 s | 84,208 / 95,120 | +45,731 worst (3 s) | 5,275 / 5,490 |
+| size 20, hold 1 s / depth>=3 only / spread 1 only | 23,586 / 24,243 / 25,890 | | |
+
+Controls: r2_public +451 (size 20), round1 -1,776, sample_v2 -150 (size 50): almost no signals there.
+Defaults SIZE=100, HOLD_US=3 s. Selected on the same tape (two blocks); not server-validated.
