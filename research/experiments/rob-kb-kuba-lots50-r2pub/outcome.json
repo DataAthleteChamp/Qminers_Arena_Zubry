@@ -1,0 +1,9 @@
+{
+  "decision": "human review; not automatically final",
+  "elapsed_seconds": 122.81662579999829,
+  "finished_utc": "2026-11-08T03:14:43.265926+00:00",
+  "result_sha256": "902dbeaac879f08362c1407fe48de26638795a9812ba05a37fc6aad5f65a76b8",
+  "status": "success",
+  "stderr": "",
+  "stdout": "Simulation complete\nfills=1735\ntraded_volume=153550\ninventory=50\ncash=-419832.00\nmark_price=9689.00\nbreach_penalty=0.00\npnl=64618.00\npnl_se=14490.91\nabs_inventory_q50=50\nabs_inventory_q68=50\nabs_inventory_q95=50\nabs_inventory_q997=50\nlog_dir=C:\\Users\\Admin\\Qminers_Arena_Zubry\\logs\\rob-kb-kuba-lots50-r2pub\n"
+}

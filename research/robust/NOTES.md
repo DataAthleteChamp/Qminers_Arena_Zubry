@@ -201,3 +201,34 @@ New tests (exact replay, cross the spread both ways, `research/robust/eda_tools/
   7 / 10 events (r3 / r2 / r1 / s2); fade +6.0 +/- 3.3 at 10 s on r3 but follow +2.6 on r2 and noise on r1/s2: sign flips
   between tapes, no usable edge. Rejected.
 No change to strategies; r3_combo_shared / r3_sweep_taker remain the candidates.
+
+## Kuba's alpha follower (`strategies/r3_kuba_+411k.py`) and the gated hybrid (tags kb, hyA, hyB, hyC)
+
+Kuba's strategy is a +-LOTS follower, not a maker: trigger A per market taker order (same-sign run position >= 4 with
+>= 100 lots, or fill span >= 3 ticks, or >= 500 lots) -> IOC at the touch for 100 lots, hold 5 s (extended by a same-sign A),
+passive join-touch exit for 1 s then IOC, opposite A flips only when a frozen ridge alpha model (25 O(1) features: A-sign EMAs,
+flow EMAs, touch imbalance, spread and an insert-implied fair value from new market limit orders within 2 ticks of the touch;
+fitted on r3_public t < 2400 s) predicts > 1 tick over 2 s in the new direction.
+Reproduction (size 100): r3_public 330,208 (docstring 330,208), r2_public 109,317 (109,317). No gate: round1 -112,045,
+sample_v2 -197,401 (always in a position). Variants (r3/r2/r1/s2): no alpha model (d1) 301,371 / 106,526 / -197,585 / -226,582;
+symmetric ridge 295,511 / 114,867 / -111,440 / -200,102; A_SWEEP 2: 318,172 / 73,799; hold 3 s: 302,475 / 67,622 / -130k / -213k;
+50 lots: 174,716 / 64,618 / -47,831 / -95,097. So most of the edge is the follower logic (d1 already 301k); the alpha model adds ~29k.
+The +411k in the file name is not reproduced on our tapes.
+
+Hybrid (`build_hybrid.py` -> `strategies/r3_kuba_hybrid.py`): the follower runs only while the mean 1 s mid continuation of its own
+last GATE_N triggers is >= GATE_ON (off again below GATE_OFF); otherwise it is flat and the r2_gfl maker works. Shared position
+budget (total incl. resting and pending <= 100); maker is held to risk-reducing quotes while the follower is active.
+GATE_ON <= 0 reproduces Kuba exactly (330,208).
+
+| gate on/off, N | r3_public | r2_public | round1 | sample_v2 | sum |
+|---|---|---|---|---|---|
+| none (Kuba) | 330,208 | 109,317 | -112,045 | -197,401 | 130,079 |
+| 1.3 / 1.0, 40 | 262,924 | 172,321 | 239,561 | 162,662 | 837,468 |
+| **1.0 / 0.7, 40 (default)** | **301,709** | 161,030 | 215,042 | 162,662 | 840,443 |
+| 1.6 / 1.3, 40 | 262,219 | 151,300 | 240,143 | 162,662 | 816,324 |
+| 0.8 / 0.5, 40 | 321,912 | 113,484 | 119,713 | 162,662 | 717,771 |
+| 1.0 / 0.7, 20 / 80 | 271,956 / 302,402 | 136,296 / 144,979 | 193,941 / 230,026 | 162,662 | 764,855 / 840,069 |
+
+All penalties 0; 10/10 blocks of 3000 s positive for every row except the ungated and 0.8/0.5 variants' calm tapes.
+Caveats: alpha model fitted on r3_public (first 2400 s in-sample); gate thresholds chosen on these four tapes; the gate needs ~40 trigger
+events to start (the follower is off, the maker works, until then).
