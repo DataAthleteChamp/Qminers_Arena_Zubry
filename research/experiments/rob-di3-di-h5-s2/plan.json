@@ -1,0 +1,41 @@
+{
+  "backtest": "data\\round0\\sample_v2.csv",
+  "command": [
+    "uv",
+    "run",
+    "--locked",
+    "exchange-simulator",
+    "--strategy",
+    "research\\robust\\cands\\di_h5.py",
+    "--backtest",
+    "data\\round0\\sample_v2.csv",
+    "--log-dir",
+    "logs\\rob-di3-di-h5-s2",
+    "--public-depth",
+    "20",
+    "--no-logs"
+  ],
+  "data_sha256": "dd4e00e281abe50c9a19e16c147ccbc0b5b69835fee567f00136402ef1e01d08",
+  "git_before_run": "e25c253623296143aa9d1022b14ff4aaf6519d7c",
+  "git_dirty_before_run": true,
+  "hypothesis": "Robustness block evaluation of di_h5.py on s2",
+  "id": "rob-di3-di-h5-s2",
+  "limitations": [
+    "Public tape PnL is not private-round PnL or final z-score.",
+    "The caller declares round/data provenance; filenames do not identify the instrument.",
+    "Local preflight is not the server's complete static validator.",
+    "Timeout/thread settings are not an OS sandbox or memory certification."
+  ],
+  "log_dir": "logs\\rob-di3-di-h5-s2",
+  "owner": "claude",
+  "python": "3.13.5",
+  "reject_if": "breach_penalty > 0 or worst 3000 s block strongly negative",
+  "round": "round0",
+  "schema_version": 1,
+  "simulator_sha256": "897aeb609edff9155cff3f50ef21c1e9ff92378237aefa13b98d786285c24481",
+  "source_kind": "declared-public",
+  "started_utc": "2026-11-08T08:43:04.958744+00:00",
+  "status": "planned",
+  "strategy": "research\\robust\\cands\\di_h5.py",
+  "strategy_sha256": "a57bc30af8c25a7249013355ced4236b07ce1b8956dc59b7a0deba9a67ae5b86"
+}

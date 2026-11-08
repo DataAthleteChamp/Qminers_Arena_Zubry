@@ -1,0 +1,9 @@
+{
+  "decision": "human review; not automatically final",
+  "elapsed_seconds": 43.8588252000045,
+  "finished_utc": "2026-11-08T08:42:43.786698+00:00",
+  "result_sha256": "6961da047625986514b0e155c7f12df70f5b4ea74e8734ccd20a33f58b0b2444",
+  "status": "success",
+  "stderr": "",
+  "stdout": "Simulation complete\nfills=220\ntraded_volume=21532\ninventory=0\ncash=241019.00\nmark_price=9556.00\nbreach_penalty=6335.31\npnl=234683.69\npnl_se=26217.31\nabs_inventory_q50=0\nabs_inventory_q68=0\nabs_inventory_q95=100\nabs_inventory_q997=100\nlog_dir=C:\\Users\\Admin\\Qminers_Arena_Zubry\\logs\\rob-di-di-sn900-nogate-r4pub\n"
+}

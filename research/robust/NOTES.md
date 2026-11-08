@@ -265,3 +265,21 @@ Fill markouts per lot (round4 vs round3): taker-flip 238,785 lots, 2 s +1.58 (r3
 Variants on round4_public: no alpha model (d1) 731,300; U6 (no TRIG1/FLOW_TRIG) 749,685; R3-only alpha (lin) 717,314;
 hold 3 s 811,000; hold 8 s 831,114 (hold 5 s 821,692). Alpha model + triggers add ~70-100k on top of the follower;
 the hold optimum is flat (3-8 s within 3%).
+
+## R4 "unconventional ideas" -> new strategy from scratch: `strategies/r4_deep_insert.py` (tags di*, dl*)
+
+Simulator facts checked in code: penalty is flat 10,000/s while |inventory| > 100 (any size); hard reject when
+|inventory + resting same side + new| > 1000; the public feed shows levels < 20 ticks from the best only.
+Exact replay (`eda_tools/snipe_replay.py`), G insert d ticks behind its own best, act at +5 ms, cross both ways, per lot:
+round4_public d 10-14 (visible, n=432): +1.1 (0.1 s), +15.6 (1 s), +30.4 (5 s), halves positive; d 15-19 (visible, n=16): +12.8 (0.1 s);
+d >= 20 (invisible, n=63): +23..+97. round3_public d 10-14: +7.9 (1 s), +11.7 (5 s); d 15-19 n=11.
+So the "snipe with controlled breach" has only ~16 visible events per tape; deep inserts are mainly a direction signal.
+
+Official simulator, round4_public (follower of deep inserts, +-100, IOC, hold 5 s):
+D_MIN 10: 237,000; hold 1 / 3 / 10 s: 145,375 / 214,728 / 214,410; D_MIN 12: 92,954; D_MIN 9: 348,306; D_MIN 8: 449,125;
+D_MIN 7: -382,360; D_MIN 6: -975,466 (normal quotes / ladder rungs). With the ladder-rung filter: D7 +93,324, D6 -237,579, D8 unchanged.
+Snipe escalation to 400 / 900 lots for 200 ms (with or without the earn gate): penalty 6,335, PnL -2k vs base: rejected; the stale side
+does not hold enough volume to fill much beyond the normal size.
+Default D_MIN 9 (one tick of margin from the cliff): round4 348,306 (+211,212 / +137,094), round3 86,157, round2 -10,577;
+D_MIN 8 on other tapes: round3 164,913, round2 -22,565; round1 / sample_v2: no signals (0).
+Ideas 2-4 (passive intercept, age-based depth at risk, TWAP-160 exits) not implemented.
