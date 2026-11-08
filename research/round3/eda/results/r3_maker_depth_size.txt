@@ -1,0 +1,25 @@
+C:\Users\Admin\Qminers_Arena_Zubry\research\round2\eda\maker_depth_size.py:41: RuntimeWarning: Mean of empty slice
+  print(f"depth>={lo}: events={len(ev)} clusters30s={len(cl)} lots={mq[m].sum():.0f} event-mean mo5s={evm.mean():+.2f} median={np.median(evm):+.2f} frac>0={np.mean(evm>0):.2f}")
+C:\Users\Admin\Qminers_Arena_Zubry\.venv\Lib\site-packages\numpy\_core\_methods.py:142: RuntimeWarning: invalid value encountered in scalar divide
+  ret = ret.dtype.type(ret / rcount)
+C:\Users\Admin\Qminers_Arena_Zubry\.venv\Lib\site-packages\numpy\_core\fromnumeric.py:3862: RuntimeWarning: Mean of empty slice
+  return _methods._mean(a, axis=axis, dtype=dtype,
+depth  vol_share  lots/s  edge_vs_premid  mo1s  mo5s  mo30s   liq5s
+ 0-0     0.7571  904.04  +0.516  -0.622  -0.590  -0.187  -1.215
+ 1-1     0.1909  227.94  +1.594  -1.244  -1.105  -0.274  -1.781
+ 2-2     0.0339   40.52  +2.660  -3.259  -3.571  -0.108  -4.337
+ 3-5     0.0171   20.44  +4.078  -5.082  -4.709  -1.096  -5.482
+ 6-10    0.0010    1.16  +7.071  -4.179  -3.860  -6.363  -4.704
+
+by aggressor size (depth 0 only): vol_share mo1s mo5s
+F 1-20: 0.0175 +0.204 +0.132
+F 21-60: 0.0733 +0.111 +0.128
+F 61-150: 0.1513 -0.081 +0.005
+F 151-500: 0.2813 -0.506 -0.473
+F 501-1500: 0.1749 -1.169 -1.075
+F 1501-1000000000: 0.0588 -2.097 -2.357
+
+deep fills: distinct aggressor events & 30s-clusters, per-event 5s markout
+depth>=3: events=432 clusters30s=83 lots=129593 event-mean mo5s=-3.85 median=-3.50 frac>0=0.39
+depth>=6: events=36 clusters30s=26 lots=6974 event-mean mo5s=+1.02 median=+1.50 frac>0=0.64
+depth>=11: events=0 clusters30s=0 lots=0 event-mean mo5s=+nan median=+nan frac>0=nan
