@@ -241,3 +241,13 @@ shortcut skips nothing that matters). Alpha-based early exit under p1: EXIT_MARG
 BURST gated: thr 2 / 100 ms 419,129; thr 1.5 / 100 ms 420,029; thr 2 / 200 ms 409,755; ungated thr 2.5 / 200 ms 398,815.
 No suggestion beats the base; the burst mechanism changes the result by < 0.3%. Not done: cancel-flow features and markout
 diagnostics (need a refit of the alpha model / new instrumentation), other tapes, dynamic holding, trailing exit.
+
+## U7 base: other tapes, fill markouts, passive-exit wait (tags u8o, u8w; `eda_tools/fill_markout.py`)
+
+Base r3_combo_u7_burst (= r3_combo_u8 defaults) on other tapes: r2_public 180,827, round1 -112,428, sample_v2 -183,038 (no regime
+gate: same calm-tape losses as Kuba's U1; the u7 follower would need the build_hybrid gate).
+Our fills on round3_public (full-log run `r3-u8-full`, 419,806; type inferred from the position path; markout per lot vs mid):
+taker-flip 251,540 lots (62%), spread cost 0.87, markout 0.25 s +0.12, 2 s +1.16 -> 291k of 2 s markout; taker-in 77,864 lots,
+2 s +0.48 (37k); taker-out 75,911 lots, 2 s +0.83 (63k); passive join exits only 23 fills / 1,385 lots (2 s +0.52).
+So the edge is in the reversals; the 1 s passive join almost never fills. TOUCH_WAIT_S 0.2 / 0.0: 418,428 / 418,640 (no change).
+Not done: cancel-flow features, new alpha targets, dynamic holding.
