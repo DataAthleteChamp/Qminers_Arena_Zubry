@@ -294,3 +294,19 @@ and the queue ahead at spread 1 is ~950 lots (it takes 160), so queue-front maki
 Rider (program = prints 500 ms +- 1 ms apart same direction; enter from the 2nd print, exit when the clock skips): round4 55,474
 (+22,936 / +32,538); start at 3rd / 4th print 46,327 / 41,345; extra 1 s hold 45,631; round3 / round2: no programs (0).
 Overlap with the U7 follower (TWAP prints are same-sign runs, i.e. A events) not measured.
+
+## U7 + TWAP-160 + deep inserts + penalty escalation: `strategies/r4_u7_plus.py` (tags up, up2, up3)
+
+U7 unchanged plus flags (all off = U7): TWAP_SIG (160-lot prints on the 500 ms clock from the 2nd print act as A events),
+DEEP_SIG (new market limit order 9-19 ticks behind its own best acts as an A event, ladder-rung filter), ESC_LOTS
+(escalate to ESC_LOTS for ESC_US after a 5-tick/50 ms jump or a >= 15-tick deep insert in the position direction, then IOC back
+to 100). Also fixes U7's `_send` exposure check, which blocked every order (including reducing ones) while |pos| > LOTS:
+the first escalation run therefore sat at 900 lots for the rest of the tape (-57.7M, penalty 59M). With the fix U7 still gives 821,692.
+
+round4_public: U7 821,692; +TWAP 809,565 (gated 819,410); +DEEP 823,377 (gated 820,972);
+escalation 900/300 ms -1,033,912 (penalty 903,206); 900/100 ms -949,864 (396,475); 400/200 ms 8,125 (579,166);
+900/300 ms deep-only 802,249 (9,553).
++DEEP on other tapes: round3 409,751 (U7 413,588), round2 173,333 (167,166), round1 / sample_v2 unchanged.
+Conclusion: the TWAP prints and deep inserts are already in U7 (A runs; TRIG1 scans new inserts over all visible depth), so the
+overlays move PnL by noise (+-1%); penalty escalation loses heavily (jump triggers are frequent, 800-lot exits walk the book).
+Defaults stay off: r4_u7_plus = U7 + the exposure-check fix.
